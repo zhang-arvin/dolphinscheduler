@@ -44,7 +44,7 @@ public class NetUtilsTest {
     }
 
     @Test
-    public void testGetHostInKubernetesMode() {
+    public void testGetHostInKubernetesMode() throws UnknownHostException {
         try (MockedStatic<KubernetesUtils> mockedKubernetesUtils = mockStatic(KubernetesUtils.class)) {
             mockedKubernetesUtils.when(() -> KubernetesUtils.isKubernetesMode()).thenReturn(true);
 
@@ -74,6 +74,12 @@ public class NetUtilsTest {
             when(address.getHostName()).thenReturn("dolphinscheduler-worker-0");
             when(address.getHostAddress()).thenReturn("10.0.0.2");
             Assertions.assertEquals("10.0.0.2", NetUtils.getHost(address));
+
+            // K8s mode IPv6 test: ensure scope identifier is stripped from IPv6 scoped addresses
+            // when the canonical hostname does not match the StatefulSet pattern
+            Inet6Address ipv6ScopedAddress = Inet6Address.getByAddress(null,
+                    InetAddress.getByName("fd00::1234").getAddress(), 2);
+            Assertions.assertEquals("fd00:0:0:0:0:0:0:1234", NetUtils.getHost(ipv6ScopedAddress));
         }
     }
 
